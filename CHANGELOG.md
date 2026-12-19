@@ -39,6 +39,10 @@
   after every change. All four proven on riker (RTX 2060, three screens) before the respin. Depends: xdotool,
   xorg-xprop.
 
+- **One screen: the bar is there at once again.** `polybar/launch.sh` waits for the viewport only with more than one
+  monitor; with one screen xmonad has nothing to step to, so the wait ran its full 4 s at every login (Q, respin test).
+  Proven: picard (one screen) launch.sh returns at once, riker (three) starts all three bars.
+
 ### Technical Details
 - xmonad 0.18.1 + xmonad-contrib 0.18.2 from Arch `extra`; the config compiles with plain `ghc` via
   `xmonad --recompile` (tested in a clean build chroot).
