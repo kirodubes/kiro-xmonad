@@ -1,0 +1,31 @@
+#!/bin/sh
+#####################################################################
+# Author    : Erik Dubois
+# Website   : https://kiroproject.be
+#####################################################################
+#   DO NOT JUST RUN THIS. EXAMINE AND JUDGE. RUN AT YOUR OWN RISK.
+#
+# Purpose:
+#   Session entry point for Kiro Xmonad (kiro-xmonad.desktop): gives a user who has no
+#   Kiro xmonad config yet the one from /etc/skel, recompiles it when needed, then
+#   starts xmonad.
+# Why:
+#   xmonad.hs is compiled into ~/.cache/xmonad/xmonad-x86_64-linux. xmonad itself only
+#   recompiles when xmonad.hs changed; after a pacman upgrade of xmonad, ghc or a haskell-*
+#   library the old binary no longer starts. So recompile when /usr/bin/xmonad or any
+#   installed Haskell package is newer than the binary.
+#   No set -e: nothing before the exec may stop the login.
+#####################################################################
+
+[ -x /usr/local/bin/kiro-seed-config ] && /usr/local/bin/kiro-seed-config .config/xmonad || true
+
+bin="${XDG_CACHE_HOME:-$HOME/.cache}/xmonad/xmonad-x86_64-linux"
+if [ ! -x "$bin" ] || [ /usr/bin/xmonad -nt "$bin" ] \
+    || [ -n "$(find /usr/lib/ghc-*/lib/package.conf.d -newer "$bin" -print -quit 2>/dev/null)" ]; then
+    xmonad --recompile >/dev/null 2>&1 || true
+fi
+
+# SDDM sets DESKTOP_SESSION to this entry's file name (kiro-xmonad); Kiro's scripts key on the plain name.
+export DESKTOP_SESSION=xmonad
+
+exec xmonad "$@"

@@ -1,0 +1,6 @@
+# Kiro xmonad settings, read by xmonad.hs at every start (Super+Shift+R applies a change).
+# kiro-twm-tweak-tool and the Premium app rewrite this file. A missing or broken line keeps the default.
+gap = 6
+border_width = 3
+focused_border = #5e81ac
+normal_border = #3b4252

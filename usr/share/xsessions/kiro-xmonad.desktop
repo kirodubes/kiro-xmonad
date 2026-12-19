@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Kiro Xmonad
+Comment=Kiro Xmonad edition (xmonad with Kiro's config, created at login when missing)
+Exec=kiro-xmonad-session
+Type=Application
+DesktopNames=xmonad

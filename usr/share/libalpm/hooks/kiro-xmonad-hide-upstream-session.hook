@@ -1,0 +1,12 @@
+# Re-hide the upstream xmonad session after an install/upgrade restores /usr/share/xsessions/xmonad.desktop.
+# Keeps "Kiro Xmonad" the only selectable xmonad entry. See /usr/bin/kiro-xmonad-hide-upstream-session.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/xsessions/xmonad.desktop
+
+[Action]
+Description = Hiding upstream xmonad session (Kiro Xmonad is the supported entry)...
+When = PostTransaction
+Exec = /usr/bin/kiro-xmonad-hide-upstream-session
