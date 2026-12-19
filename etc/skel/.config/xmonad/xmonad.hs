@@ -36,12 +36,13 @@ import qualified XMonad.StackSet as W
 
 import Control.Exception (SomeException, try)
 import Control.Monad.Reader (ask)
-import Data.Char (isSpace)
+import Control.Monad (when)
+import Data.Char (isSpace, toLower)
 import Data.List (isInfixOf)
 import Data.Maybe (fromMaybe)
 import System.Exit (exitSuccess)
 import Text.Read (readMaybe)
-import System.Directory (getHomeDirectory)
+import System.Directory (doesFileExist, getHomeDirectory, removeFile)
 
 import qualified Data.Map as M
 
@@ -116,7 +117,7 @@ readRules path = do
 
 ruleHook :: [String] -> [Rule] -> ManageHook
 ruleHook wss rules = composeAll
-  [ className =? c --> (shiftTo w <+> place m) | Rule c w m <- rules ]
+  [ classIs c --> (shiftTo w <+> place m) | Rule c w m <- rules ]
   where
     -- move the window there and show that workspace, like the other Kiro TWMs' rules (switchtag / follow)
     shiftTo w | w `elem` wss = doShift w <+> doF (W.greedyView w)
@@ -155,15 +156,19 @@ myLayout s = toggleLayouts (noBorders Full) $ avoidStruts $ lessBorders borders 
 
 -- ── Window rules ─────────────────────────────────────────────────────────────
 
+-- WM_CLASS without regard to case: apps change it between versions (pavucontrol is lowercase today).
+classIs :: String -> Query Bool
+classIs c = (map toLower <$> className) =? map toLower c
+
 myManageHook :: ManageHook
 myManageHook = composeAll
   [ isDialog                                  --> doCenterFloat
   , isInProperty "_NET_WM_WINDOW_TYPE" "_NET_WM_WINDOW_TYPE_SPLASH"  --> doCenterFloat
   , isInProperty "_NET_WM_WINDOW_TYPE" "_NET_WM_WINDOW_TYPE_UTILITY" --> doFloat
   , isInProperty "_NET_WM_WINDOW_TYPE" "_NET_WM_WINDOW_TYPE_NOTIFICATION" --> doIgnore
-  , className =? "Xfce4-appfinder"            --> doCenterFloat
-  , className =? "Pavucontrol"                --> doCenterFloat
-  , className =? "Archlinux-logout.py"        --> doFullFloat
+  , classIs "xfce4-appfinder"                --> doCenterFloat
+  , classIs "pavucontrol"                    --> doCenterFloat
+  , classIs "archlinux-logout.py"            --> doFullFloat
   , isFullscreen                              --> doFullFloat
   ]
 
@@ -349,6 +354,20 @@ workspaceKeys azerty =
 myWorkspaces :: [String]
 myWorkspaces = map show [1 .. 9 :: Int]
 
+-- ── Layout reset ─────────────────────────────────────────────────────────────
+-- `xmonad --restart` keeps every workspace's layout, and gap and smart borders live in the layout, so a changed
+-- kiro-settings would only show at the next login. The TWM tools leave this marker before they restart xmonad:
+-- then every workspace gets the layout built from the new settings. Super+Shift+R keeps your layouts.
+
+resetLayoutsOnRequest :: FilePath -> X ()
+resetLayoutsOnRequest marker = do
+  requested <- io (doesFileExist marker)
+  when requested $ do
+    io (removeFile marker)
+    broadcastMessage ReleaseResources
+    fresh <- asks (layoutHook . config)
+    windows (W.mapLayout (const fresh))
+
 -- ── Main ─────────────────────────────────────────────────────────────────────
 
 main :: IO ()
@@ -372,6 +391,7 @@ main = do
     , startupHook        = do
         setWMName "LG3D"   -- Java apps draw blank windows without it
         spawnOnce "~/.config/xmonad/autostart.sh"
+        resetLayoutsOnRequest (home ++ "/.cache/xmonad/kiro-reset-layouts")
     }
     `removeKeysP` ["M-p", "M-S-p", "M-S-/", "M-S-w", "M-S-e", "M-m"]
     `additionalKeysP` myKeys s

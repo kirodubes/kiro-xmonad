@@ -22,6 +22,13 @@
   the other Kiro TWMs' rules. **Workspace labels** come from `icon-N = name;label` lines in the polybar module (shown
   as `%icon%`, numbers by default), so Premium's Workspace labels changes the labels and never the names.
 
+- **Gap and "no gaps with one window" change at once** from the TWM tools: `xmonad --restart` keeps every workspace's
+  layout, and those two live in the layout, so they only showed after a new login (Premium VM round). The tools now
+  leave `~/.cache/xmonad/kiro-reset-layouts` before the restart; xmonad.hs then rebuilds every workspace's layout from
+  kiro-settings and deletes the marker. Super+Shift+R keeps your layouts (no marker). Proven in a VM session: gap 6→20
+  moves the window from x 12 to 40 without a login; a plain restart keeps a changed layout, a tool restart rebuilds it.
+- **pavucontrol floats again:** its WM_CLASS is lowercase now. Every class rule, `kiro-rules` too, ignores case.
+
 ### Technical Details
 - xmonad 0.18.1 + xmonad-contrib 0.18.2 from Arch `extra`; the config compiles with plain `ghc` via
   `xmonad --recompile` (tested in a clean build chroot).
