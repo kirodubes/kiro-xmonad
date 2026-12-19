@@ -18,6 +18,10 @@
   file manager key), and a new `kiro-rules` file places apps (`WM_CLASS | workspace | tile/float/centre`). Both are read
   at start, so the TWM Tweak Tool and Premium change them with `xmonad --restart`, no recompile.
 
+- **App rules follow the app**: a `kiro-rules` line moves the window to its workspace and shows that workspace, like
+  the other Kiro TWMs' rules. **Workspace labels** come from `icon-N = name;label` lines in the polybar module (shown
+  as `%icon%`, numbers by default), so Premium's Workspace labels changes the labels and never the names.
+
 ### Technical Details
 - xmonad 0.18.1 + xmonad-contrib 0.18.2 from Arch `extra`; the config compiles with plain `ghc` via
   `xmonad --recompile` (tested in a clean build chroot).

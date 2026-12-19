@@ -97,7 +97,8 @@ readSettings path = do
 
 -- ── App rules (kiro-rules) ───────────────────────────────────────────────────
 -- One line per app: `WM_CLASS | workspace | tile, float or centre`, e.g. `firefox | 2 | tile`.
--- An empty workspace keeps the current one. Written by the App placement page.
+-- An empty workspace keeps the current one; a workspace is shown when the app opens. Written by the App
+-- placement page.
 
 data Rule = Rule String String String
 
@@ -117,7 +118,8 @@ ruleHook :: [String] -> [Rule] -> ManageHook
 ruleHook wss rules = composeAll
   [ className =? c --> (shiftTo w <+> place m) | Rule c w m <- rules ]
   where
-    shiftTo w | w `elem` wss = doShift w
+    -- move the window there and show that workspace, like the other Kiro TWMs' rules (switchtag / follow)
+    shiftTo w | w `elem` wss = doShift w <+> doF (W.greedyView w)
               | otherwise    = idHook
     place m | m == "float"                  = doFloat
             | m `elem` ["centre", "center"] = doCenterFloat
