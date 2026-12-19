@@ -1,0 +1,4 @@
+# Kiro xmonad app rules, read by xmonad.hs at every start (Super+Shift+R applies a change).
+# One line per app: WM_CLASS | workspace | tile, float or centre   (find WM_CLASS with: xprop WM_CLASS)
+# An empty workspace keeps the current one. The Premium App placement page writes this file.
+# Example:  firefox | 2 | tile

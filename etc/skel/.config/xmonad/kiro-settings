@@ -4,3 +4,7 @@ gap = 6
 border_width = 3
 focused_border = #5e81ac
 normal_border = #3b4252
+focus_follows_mouse = true
+smart_borders = false
+terminal = alacritty
+file_manager = thunar

@@ -4,10 +4,11 @@
 -- The keys, apps, bar and look follow the other Kiro tiling WMs (ohmychadwm
 -- master set, SUPER as the modifier). Super+Shift+R recompiles and restarts.
 --
--- Gap, border width and border colours come from ~/.config/xmonad/kiro-settings
--- (key = value lines), read at every start: a settings tool rewrites that file
--- and runs `xmonad --restart`, no recompile needed. A missing or broken file
--- leaves the defaults below.
+-- Settings come from ~/.config/xmonad/kiro-settings (key = value lines: gap,
+-- border width and colours, focus follows the mouse, smart borders, terminal,
+-- file manager) and app rules from ~/.config/xmonad/kiro-rules, both read at
+-- every start: a settings tool rewrites them and runs `xmonad --restart`, no
+-- recompile needed. A missing or broken file or line leaves the defaults below.
 --
 -- Session apps (tray, compositor, wallpaper, polybar) start from autostart.sh.
 -- =============================================================================
@@ -23,6 +24,7 @@ import XMonad.Hooks.SetWMName
 import XMonad.Hooks.UrgencyHook
 import XMonad.Layout.Grid
 import XMonad.Layout.NoBorders
+import qualified XMonad.Layout.NoBorders as NB
 import XMonad.Layout.ResizableTile
 import XMonad.Layout.Spacing
 import XMonad.Layout.ToggleLayouts
@@ -33,6 +35,7 @@ import XMonad.Util.SpawnOnce
 import qualified XMonad.StackSet as W
 
 import Control.Exception (SomeException, try)
+import Control.Monad.Reader (ask)
 import Data.Char (isSpace)
 import Data.List (isInfixOf)
 import Data.Maybe (fromMaybe)
@@ -49,10 +52,15 @@ data Settings = Settings
   , borderW     :: Dimension
   , focusedCol  :: String
   , normalCol   :: String
+  , followMouse :: Bool
+  , smartB      :: Bool
+  , term        :: String
+  , fileMgr     :: String
   }
 
 defaults :: Settings
-defaults = Settings { gap = 6, borderW = 3, focusedCol = "#5e81ac", normalCol = "#3b4252" }
+defaults = Settings { gap = 6, borderW = 3, focusedCol = "#5e81ac", normalCol = "#3b4252"
+                    , followMouse = True, smartB = False, term = "alacritty", fileMgr = "thunar" }
 
 trim :: String -> String
 trim = f . f where f = reverse . dropWhile isSpace
@@ -69,12 +77,52 @@ readSettings path = do
       col k d = case lookup k pairs of
         Just c@('#':_) -> c
         _              -> d
+      bool k d = case lookup k pairs of
+        Just v | v `elem` ["true", "yes", "on", "1"]  -> True
+               | v `elem` ["false", "no", "off", "0"] -> False
+        _ -> d
+      str k d = case lookup k pairs of
+        Just v | not (null v) -> v
+        _ -> d
   length pairs `seq` return Settings
     { gap        = max 0 (num "gap" (gap defaults))
     , borderW    = num "border_width" (borderW defaults)
     , focusedCol = col "focused_border" (focusedCol defaults)
     , normalCol  = col "normal_border" (normalCol defaults)
+    , followMouse = bool "focus_follows_mouse" (followMouse defaults)
+    , smartB     = bool "smart_borders" (smartB defaults)
+    , term       = str "terminal" (term defaults)
+    , fileMgr    = str "file_manager" (fileMgr defaults)
     }
+
+-- ── App rules (kiro-rules) ───────────────────────────────────────────────────
+-- One line per app: `WM_CLASS | workspace | tile, float or centre`, e.g. `firefox | 2 | tile`.
+-- An empty workspace keeps the current one. Written by the App placement page.
+
+data Rule = Rule String String String
+
+readRules :: FilePath -> IO [Rule]
+readRules path = do
+  r <- try (readFile path) :: IO (Either SomeException String)
+  return $ case r of
+    Left _  -> []
+    Right t -> [ Rule c w m
+               | l <- lines t, let l' = trim l, not (null l'), head l' /= '#'
+               , [c, w, m] <- [map trim (splitBar l')], not (null c) ]
+  where splitBar s = case break (== '|') s of
+          (a, [])     -> [a]
+          (a, _:rest) -> a : splitBar rest
+
+ruleHook :: [String] -> [Rule] -> ManageHook
+ruleHook wss rules = composeAll
+  [ className =? c --> (shiftTo w <+> place m) | Rule c w m <- rules ]
+  where
+    shiftTo w | w `elem` wss = doShift w
+              | otherwise    = idHook
+    place m | m == "float"                  = doFloat
+            | m `elem` ["centre", "center"] = doCenterFloat
+            | m == "tile"                   = ask >>= doF . W.sink
+            | otherwise                     = idHook
 
 -- A Belgian (be) keyboard gets the AZERTY number row for the workspace keys.
 isBelgian :: IO Bool
@@ -87,20 +135,21 @@ isBelgian = do
 
 -- ── Apps ─────────────────────────────────────────────────────────────────────
 
-myTerminal, rofiApps :: String
-myTerminal = "alacritty"
+rofiApps :: String
 -- The app menu of the leftwm edition, one menu across the Kiro TWMs, also behind the bar icon.
 rofiApps = "rofi -no-config -no-lazy-grab -show drun -modi drun -theme ~/.config/xmonad/rofi/leftwm/launcher2.rasi"
 
 -- ── Layouts ──────────────────────────────────────────────────────────────────
 -- Side by side (master left), stacked, grid, monocle; Super+F toggles fullscreen.
 
-myLayout s = toggleLayouts (noBorders Full) $ avoidStruts $ smartBorders $ spaced $
+myLayout s = toggleLayouts (noBorders Full) $ avoidStruts $ lessBorders borders $ spaced $
   tiled ||| Mirror tiled ||| Grid ||| Full
   where
     tiled  = ResizableTall 1 (3/100) (1/2) []
     g      = gap s
-    spaced = spacingRaw False (Border g g g g) True (Border g g g g) True
+    -- smart_borders: no gaps and no border while a workspace shows one window
+    spaced  = spacingRaw (smartB s) (Border g g g g) True (Border g g g g) True
+    borders = if smartB s then NB.Never else NB.OnlyFloat
 
 -- ── Window rules ─────────────────────────────────────────────────────────────
 
@@ -118,19 +167,19 @@ myManageHook = composeAll
 
 -- ── Keys ─────────────────────────────────────────────────────────────────────
 
-myKeys :: Integer -> [(String, X ())]
-myKeys g =
+myKeys :: Settings -> [(String, X ())]
+myKeys s =
   -- Applications & launchers
-  [ ("M-<Return>",      spawn myTerminal)
-  , ("M-t",             spawn myTerminal)
-  , ("M-<KP_Enter>",    spawn myTerminal)
-  , ("C-M1-<Return>",   spawn myTerminal)
-  , ("C-M1-t",          spawn myTerminal)
-  , ("<F12>",           spawn myTerminal)
+  [ ("M-<Return>",      spawn (term s))
+  , ("M-t",             spawn (term s))
+  , ("M-<KP_Enter>",    spawn (term s))
+  , ("C-M1-<Return>",   spawn (term s))
+  , ("C-M1-t",          spawn (term s))
+  , ("<F12>",           spawn (term s))
   , ("C-M1-<End>",      spawn "alacritty -e btop")
-  , ("M-S-<Return>",    spawn "thunar")
-  , ("M-S-<KP_Enter>",  spawn "thunar")
-  , ("M-S-f",           spawn "thunar")
+  , ("M-S-<Return>",    spawn (fileMgr s))
+  , ("M-S-<KP_Enter>",  spawn (fileMgr s))
+  , ("M-S-f",           spawn (fileMgr s))
   , ("M-S-b",           spawn "vivaldi-stable")
   , ("M-S-n",           spawn "code")
   , ("M-S-m",           spawn "spotify")
@@ -147,7 +196,7 @@ myKeys g =
   , ("M-<F5>",          spawn "meld")
   , ("M-<F6>",          spawn "vlc")
   , ("M-<F7>",          spawn "virtualbox")
-  , ("M-<F8>",          spawn "thunar")
+  , ("M-<F8>",          spawn (fileMgr s))
   , ("M-<F9>",          spawn "virt-manager")
   , ("M-<F10>",         spawn "spotify")
   , ("M-<F11>",         spawn rofiApps)
@@ -221,7 +270,7 @@ myKeys g =
   , ("M-C-t",           toggleScreenSpacingEnabled >> toggleWindowSpacingEnabled)
   , ("M-C-i",           incScreenWindowSpacing 2)
   , ("M-C-d",           decScreenWindowSpacing 2)
-  , ("M-C-S-d",         setScreenWindowSpacing g)
+  , ("M-C-S-d",         setScreenWindowSpacing (gap s))
 
   -- Multi-monitor
   , ("M-,",             prevScreen)
@@ -304,24 +353,25 @@ main :: IO ()
 main = do
   home   <- getHomeDirectory
   s      <- readSettings (home ++ "/.config/xmonad/kiro-settings")
+  rules  <- readRules (home ++ "/.config/xmonad/kiro-rules")
   azerty <- isBelgian
   xmonad . ewmhFullscreen . ewmh . docks . withUrgencyHook NoUrgencyHook
          $ def
-    { terminal           = myTerminal
+    { terminal           = term s
     , modMask            = mod4Mask
     , workspaces         = myWorkspaces
     , borderWidth        = borderW s
     , focusedBorderColor = focusedCol s
     , normalBorderColor  = normalCol s
-    , focusFollowsMouse  = True
+    , focusFollowsMouse  = followMouse s
     , clickJustFocuses   = False
     , layoutHook         = myLayout s
-    , manageHook         = myManageHook <+> manageHook def
+    , manageHook         = ruleHook myWorkspaces rules <+> myManageHook <+> manageHook def
     , startupHook        = do
         setWMName "LG3D"   -- Java apps draw blank windows without it
         spawnOnce "~/.config/xmonad/autostart.sh"
     }
     `removeKeysP` ["M-p", "M-S-p", "M-S-/", "M-S-w", "M-S-e", "M-m"]
-    `additionalKeysP` myKeys (gap s)
+    `additionalKeysP` myKeys s
     `additionalMouseBindings` myMouse
     `additionalKeys` workspaceKeys azerty

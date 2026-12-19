@@ -13,6 +13,11 @@
 - Tested on a VM (Belgian layout): login 2.9 s incl. the first compile, bar workspaces via EWMH, tray, AZERTY
   workspace keys, `kiro-settings` gap change + restart, Super+Ctrl+S cheatsheet.
 
+- **Settings hooks for the TWM tools:** `kiro-settings` also holds `focus_follows_mouse`, `smart_borders` (no gaps and
+  no border with one window; off by default, like herbstluftwm), `terminal` and `file_manager` (used by every terminal and
+  file manager key), and a new `kiro-rules` file places apps (`WM_CLASS | workspace | tile/float/centre`). Both are read
+  at start, so the TWM Tweak Tool and Premium change them with `xmonad --restart`, no recompile.
+
 ### Technical Details
 - xmonad 0.18.1 + xmonad-contrib 0.18.2 from Arch `extra`; the config compiles with plain `ghc` via
   `xmonad --recompile` (tested in a clean build chroot).
