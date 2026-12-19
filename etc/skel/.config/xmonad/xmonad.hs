@@ -15,6 +15,7 @@
 
 import XMonad
 import XMonad.Actions.CycleWS
+import XMonad.Actions.PhysicalScreens (onNextNeighbour, onPrevNeighbour)
 import XMonad.Actions.RotSlaves
 import XMonad.Actions.WithAll (killAll)
 import XMonad.Hooks.EwmhDesktops
@@ -36,7 +37,7 @@ import qualified XMonad.StackSet as W
 
 import Control.Exception (SomeException, try)
 import Control.Monad.Reader (ask)
-import Control.Monad (when)
+import Control.Monad (forM_, when)
 import Data.Char (isSpace, toLower)
 import Data.List (isInfixOf)
 import Data.Maybe (fromMaybe)
@@ -280,10 +281,11 @@ myKeys s =
   , ("M-C-S-d",         setScreenWindowSpacing (gap s))
 
   -- Multi-monitor
-  , ("M-,",             prevScreen)
-  , ("M-.",             nextScreen)
-  , ("M-S-<Left>",      shiftPrevScreen >> prevScreen)
-  , ("M-S-<Right>",     shiftNextScreen >> nextScreen)
+  -- by position on the desk (left to right), not xmonad's screen numbers (riker: middle, left, right)
+  , ("M-,",             onPrevNeighbour def W.view)
+  , ("M-.",             onNextNeighbour def W.view)
+  , ("M-S-<Left>",      onPrevNeighbour def W.shift >> onPrevNeighbour def W.view)
+  , ("M-S-<Right>",     onNextNeighbour def W.shift >> onNextNeighbour def W.view)
 
   -- Multimedia & hardware keys
   , ("<XF86AudioRaiseVolume>",    spawn "pamixer -i 5")
@@ -326,13 +328,41 @@ myKeys s =
   , ("C-M1-S-<Delete>", io exitSuccess)
   ]
 
--- Mouse, as ohmychadwm: Super+drag moves, Super+middle toggles floating, Super+right-drag resizes.
+-- Mouse, as ohmychadwm: Super+drag moves (tiled stays tiled, also onto another screen), Super+middle toggles floating,
+-- Super+right-drag resizes.
 myMouse :: [((ButtonMask, Button), Window -> X ())]
 myMouse =
-  [ ((mod4Mask, button1), \w -> focus w >> mouseMoveWindow w >> windows W.shiftMaster)
+  [ ((mod4Mask, button1), \w -> focus w >> dragWindow w)
   , ((mod4Mask, button2), \w -> focus w >> toggleFloat w)
   , ((mod4Mask, button3), \w -> focus w >> mouseResizeWindow w >> windows W.shiftMaster)
   ]
+
+-- The dock (Plank) stays above every window (Erik: "dock comes before everything else"). xmonad restacks the windows it
+-- manages on every change and puts them over the dock it does not manage, so raise Plank again after each change.
+raiseDock :: X ()
+raiseDock = withDisplay $ \d -> do
+  root <- asks theRoot
+  (_, _, tops) <- io $ queryTree d root
+  forM_ tops $ \w -> do
+    hint <- io $ getClassHint d w
+    when (map toLower (resClass hint) == "plank") $ io (raiseWindow d w)
+
+-- Super+drag moves a window, to another screen too. xmonad's own drag floats it; a window that was tiled is put back
+-- into the layout where it is dropped (Erik: "they should tile and not float"), a floating one stays floating.
+dragWindow :: Window -> X ()
+dragWindow w = whenX (isClient w) $ do
+  wasFloating <- gets (M.member w . W.floating . windowset)
+  withDisplay $ \d -> do
+    io $ raiseWindow d w
+    wa <- io $ getWindowAttributes d w
+    (_, _, _, ox', oy', _, _, _) <- io $ queryPointer d w
+    let ox = fromIntegral ox'
+        oy = fromIntegral oy'
+    mouseDrag (\ex ey -> do
+                  io $ moveWindow d w (fromIntegral (fromIntegral (wa_x wa) + (ex - ox)))
+                                      (fromIntegral (fromIntegral (wa_y wa) + (ey - oy)))
+                  float w)
+              (float w >> if wasFloating then windows W.shiftMaster else windows (W.sink w))
 
 toggleFloat :: Window -> X ()
 toggleFloat w = windows $ \s ->
@@ -387,11 +417,15 @@ main = do
     , focusFollowsMouse  = followMouse s
     , clickJustFocuses   = False
     , layoutHook         = myLayout s
+    , logHook            = raiseDock
     , manageHook         = ruleHook myWorkspaces rules <+> myManageHook <+> manageHook def
     , startupHook        = do
         setWMName "LG3D"   -- Java apps draw blank windows without it
         spawnOnce "~/.config/xmonad/autostart.sh"
         resetLayoutsOnRequest (home ++ "/.cache/xmonad/kiro-reset-layouts")
+        -- step to the next screen and back: xmonad only publishes _NET_DESKTOP_VIEWPORT on a screen change, and
+        -- polybar's pin-workspaces needs it (riker, three screens: bars showed all or none of the workspaces)
+        onNextNeighbour def W.view >> onPrevNeighbour def W.view
     }
     `removeKeysP` ["M-p", "M-S-p", "M-S-/", "M-S-w", "M-S-e", "M-m"]
     `additionalKeysP` myKeys s

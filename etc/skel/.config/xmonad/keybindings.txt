@@ -87,7 +87,7 @@
   super + ctrl + j        rotate stack forward
   super + ctrl + k        rotate stack backward
   super + ctrl + shift + Return  promote window to master
-  super + Mouse1 (drag)   move window (makes it float)
+  super + Mouse1 (drag)   move window, also to another screen (a tiled window stays tiled)
   super + Mouse2          toggle floating
   super + Mouse3 (drag)   resize window (makes it float)
 

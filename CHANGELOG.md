@@ -29,6 +29,16 @@
   moves the window from x 12 to 40 without a login; a plain restart keeps a changed layout, a tool restart rebuilds it.
 - **pavucontrol floats again:** its WM_CLASS is lowercase now. Every class rule, `kiro-rules` too, ignores case.
 
+- **Three-screen fixes from the riker release test** (Erik: fix, test, then rebuild): (1) right after login every bar
+  showed its own screen's workspaces only after the first screen change: xmonad now steps to the next screen and back at
+  start, which publishes `_NET_DESKTOP_VIEWPORT` (polybar's pin-workspaces), and `polybar/launch.sh` waits for it (4 s
+  max); (2) Super+, / Super+. and Super+Shift+Left/Right go by position, left to right (PhysicalScreens neighbours),
+  not by xmonad's screen numbers (riker: middle, left, right); (3) Super+drag moves a window to another screen too and a
+  tiled window stays tiled where it is dropped (Erik: "they should tile and not float"), a floating one stays floating;
+  (4) the Plank dock stays above every window (Erik: "dock comes before everything else"): the logHook raises Plank
+  after every change. All four proven on riker (RTX 2060, three screens) before the respin. Depends: xdotool,
+  xorg-xprop.
+
 ### Technical Details
 - xmonad 0.18.1 + xmonad-contrib 0.18.2 from Arch `extra`; the config compiles with plain `ghc` via
   `xmonad --recompile` (tested in a clean build chroot).
