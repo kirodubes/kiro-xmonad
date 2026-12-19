@@ -151,7 +151,7 @@
   super + b               toggle bar
   super + shift + space   toggle bar
   super + g               toggle compositor (fastcompmgr)
-  super + shift + r       restart xmonad
+  super + shift + r       recompile xmonad.hs and restart (no restart when it does not compile)
   super + ctrl + shift + r  recompile xmonad.hs and restart
   super + shift + Escape  xkill (force-kill a window)
   ctrl + alt + Delete     close all windows on this workspace

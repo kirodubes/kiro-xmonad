@@ -263,7 +263,7 @@ myKeys g =
   , ("M-b",             spawn "polybar-msg cmd toggle")
   , ("M-S-<Space>",     spawn "polybar-msg cmd toggle")
   , ("M-g",             spawn "~/.config/xmonad/scripts/fastcompmgr-toggle.sh")
-  , ("M-S-r",           spawn "xmonad --restart")
+  , ("M-S-r",           spawn "xmonad --recompile && xmonad --restart")
   , ("M-C-S-r",         spawn "xmonad --recompile && xmonad --restart")
   , ("M-S-<Escape>",    spawn "xkill")
   , ("C-M1-<Delete>",   killAll)

@@ -25,8 +25,10 @@ Research and decisions: `Kiro-HQ/Docs/study-of-xmonad.md`.
 
 - **The process name is `xmonad-x86_64-l`** (the compiled binary, cut to 15 characters), not `xmonad`. `pgrep -x`
   checks must use that; kiro-keybindings' WM_MAP has it.
-- **Recompile after Haskell upgrades**: xmonad only recompiles by itself when xmonad.hs changed. The session script
-  covers upgrades; a running session needs Super+Ctrl+Shift+R.
+- **Recompile after Haskell upgrades**: xmonad only recompiles by itself when xmonad.hs changed; an old binary
+  whose Haskell libraries were updated does not start. Three layers: `kiro-xmonad-recompile.hook` recompiles every
+  user's config after the update, the session script recompiles at login when the binary is older, and Super+Shift+R
+  recompiles before it restarts (no restart when it fails).
 - **A compile error** keeps the old binary running and shows the error in xmessage (`xorg-xmessage` is a depend).
 - **Test a change** with `xmonad --recompile` before restarting; on a machine without ghc, use the build chroot.
 - Key names in `myKeys` are EZConfig strings; the workspace keys use keysyms (`additionalKeys`) for AZERTY.

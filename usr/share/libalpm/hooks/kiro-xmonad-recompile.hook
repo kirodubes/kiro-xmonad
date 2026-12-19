@@ -1,0 +1,17 @@
+# After an update of xmonad or the Haskell libraries it links to, recompile every user's xmonad.hs,
+# so the next Super+Shift+R or login does not start a binary whose libraries are gone.
+# See /usr/bin/kiro-xmonad-recompile-all.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = xmonad
+Target = xmonad-contrib
+Target = ghc
+Target = ghc-libs
+Target = haskell-*
+
+[Action]
+Description = Recompiling xmonad configs for the updated Haskell libraries...
+When = PostTransaction
+Exec = /usr/bin/kiro-xmonad-recompile-all

@@ -1,0 +1,33 @@
+#!/bin/sh
+#####################################################################
+# Author    : Erik Dubois
+# Website   : https://kiroproject.be
+#####################################################################
+#   DO NOT JUST RUN THIS. EXAMINE AND JUDGE. RUN AT YOUR OWN RISK.
+#
+# Purpose:
+#   Recompile the xmonad config of every user who has one, as that user, after pacman
+#   updated xmonad, xmonad-contrib, ghc, ghc-libs or a haskell-* package
+#   (kiro-xmonad-recompile.hook).
+# Why:
+#   ~/.cache/xmonad/xmonad-x86_64-linux links to the Haskell libraries installed when it
+#   was built. After an update those files are gone: a running session keeps them in
+#   memory, but the next restart or login of that binary fails. xmonad itself only
+#   recompiles when xmonad.hs changed.
+#   Never fails the pacman transaction; a user whose config does not compile keeps the
+#   old binary and sees the error at the next Super+Shift+R.
+#####################################################################
+
+command -v xmonad >/dev/null 2>&1 || exit 0
+
+getent passwd | while IFS=: read -r user _ uid _ _ home _; do
+    [ "$uid" -ge 1000 ] 2>/dev/null && [ "$uid" -lt 60000 ] || continue
+    [ -f "$home/.config/xmonad/xmonad.hs" ] || [ -f "$home/.xmonad/xmonad.hs" ] || continue
+    if timeout 300 runuser -u "$user" -- env -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME HOME="$home" \
+            xmonad --recompile >/dev/null 2>&1; then
+        echo "  xmonad recompiled for $user"
+    else
+        echo "  xmonad: the config of $user does not compile; the old binary stays (see ~/.cache/xmonad/xmonad.errors)"
+    fi
+done
+exit 0
