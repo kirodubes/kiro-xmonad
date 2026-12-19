@@ -8,6 +8,8 @@
 - **Updates no longer break xmonad** (Erik: "xmonad can break because of updates"): after pacman updates xmonad,
   ghc or a Haskell library, every user's config is recompiled at once; Super+Shift+R now recompiles before it
   restarts and does not restart when the config does not compile.
+- Break-tested on a fresh kirotux-xmonad VM: downgrade without the hook breaks the binary and the login repairs it;
+  with the hook an update recompiles while the session runs; a broken xmonad.hs never fails pacman or a restart.
 - Tested on a VM (Belgian layout): login 2.9 s incl. the first compile, bar workspaces via EWMH, tray, AZERTY
   workspace keys, `kiro-settings` gap change + restart, Super+Ctrl+S cheatsheet.
 
