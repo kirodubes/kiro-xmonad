@@ -10,18 +10,19 @@
 #   Kiro xmonad config yet the one from /etc/skel, recompiles it when needed, then
 #   starts xmonad.
 # Why:
-#   xmonad.hs is compiled into ~/.cache/xmonad/xmonad-x86_64-linux. xmonad itself only
-#   recompiles when xmonad.hs changed; after a pacman upgrade of xmonad, ghc or a haskell-*
-#   library the old binary no longer starts. So recompile when /usr/bin/xmonad or any
-#   installed Haskell package is newer than the binary.
+#   xmonad.hs is compiled into ~/.cache/xmonad/xmonad-x86_64-linux, linked to the Haskell
+#   libraries installed at that time. After pacman replaced xmonad, ghc or a haskell-* library
+#   those files are gone and the binary no longer starts; xmonad itself only recompiles when
+#   xmonad.hs changed. So recompile when the binary is missing or ldd finds a library missing.
+#   (Not by file dates: pacman keeps the package's build date on its files, so an update can
+#   look older than the user's binary.) kiro-xmonad-recompile.hook normally did it already.
 #   No set -e: nothing before the exec may stop the login.
 #####################################################################
 
 [ -x /usr/local/bin/kiro-seed-config ] && /usr/local/bin/kiro-seed-config .config/xmonad || true
 
 bin="${XDG_CACHE_HOME:-$HOME/.cache}/xmonad/xmonad-x86_64-linux"
-if [ ! -x "$bin" ] || [ /usr/bin/xmonad -nt "$bin" ] \
-    || [ -n "$(find /usr/lib/ghc-*/lib/package.conf.d -newer "$bin" -print -quit 2>/dev/null)" ]; then
+if [ ! -x "$bin" ] || ldd "$bin" 2>/dev/null | grep -q 'not found'; then
     xmonad --recompile >/dev/null 2>&1 || true
 fi
 

@@ -27,8 +27,9 @@ Research and decisions: `Kiro-HQ/Docs/study-of-xmonad.md`.
   checks must use that; kiro-keybindings' WM_MAP has it.
 - **Recompile after Haskell upgrades**: xmonad only recompiles by itself when xmonad.hs changed; an old binary
   whose Haskell libraries were updated does not start. Three layers: `kiro-xmonad-recompile.hook` recompiles every
-  user's config after the update, the session script recompiles at login when the binary is older, and Super+Shift+R
-  recompiles before it restarts (no restart when it fails).
+  user's config after the update, the session script recompiles at login when `ldd` finds a library of the binary
+  missing (never compare file dates: pacman keeps the package build date), and Super+Shift+R recompiles before it
+  restarts (no restart when it fails).
 - **A compile error** keeps the old binary running and shows the error in xmessage (`xorg-xmessage` is a depend).
 - **Test a change** with `xmonad --recompile` before restarting; on a machine without ghc, use the build chroot.
 - Key names in `myKeys` are EZConfig strings; the workspace keys use keysyms (`additionalKeys`) for AZERTY.
