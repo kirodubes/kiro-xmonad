@@ -13,7 +13,7 @@ Research and decisions: `Kiro-HQ/Docs/study-of-xmonad.md`.
 | Dimension | Decision |
 |---|---|
 | **Family / config model** | Config-file, but **compiled**: `xmonad.hs` (Haskell) is compiled per user into `~/.cache/xmonad/xmonad-x86_64-linux` by `xmonad --recompile` (plain ghc, no stack/cabal). The package is copy-only, `arch=any`. |
-| **Settings hooks** | `kiro-settings` (gap, border_width, focused_border, normal_border, focus_follows_mouse, smart_borders, terminal, file_manager) and `kiro-rules` (`WM_CLASS \| workspace \| tile/float/centre`) are read at start-up; a change needs only `xmonad --restart`. kiro-twm-tweak-tool and kiro-twm-tweak-tool-premium write these files, never xmonad.hs. |
+| **Settings hooks** | `kiro-settings` (gap, border_width, focused_border, normal_border, focus_follows_mouse, smart_borders, terminal, file_manager, screens = per-workspace screen, 1 = leftmost, 0 = any) and `kiro-rules` (`WM_CLASS \| workspace \| tile/float/centre`) are read at start-up; a change needs only `xmonad --restart`. kiro-twm-tweak-tool and kiro-twm-tweak-tool-premium write these files, never xmonad.hs. |
 | **Session** | `kiro-xmonad.desktop` → `kiro-xmonad-session` (seed config, recompile when stale, `DESKTOP_SESSION=xmonad`, `exec xmonad`). Upstream `xmonad.desktop` hidden by a pacman hook. |
 | **Autostart** | `startupHook` → `spawnOnce autostart.sh` (once per login, not on restart). AUTOSTART_TEMPLATE body. |
 | **Bar** | polybar in `polybar/`, workspaces via EWMH (`internal/xworkspaces`). |

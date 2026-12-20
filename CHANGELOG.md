@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026.12.20
+
+### What Changed
+- **Workspaces per screen hook:** a `screens = 1 1 1 2 2 2 3 3 3` line in `kiro-settings` gives each workspace its own
+  screen (1 = the leftmost, 0 = any). Super+N then shows that workspace on its screen and focuses it, Super+Shift+N
+  carries the window there. Without the line (the default) the keys work exactly as before. The TWM Tweak Tool's
+  Premium app writes the line, like the other kiro-settings keys.
+
+### Technical Details
+- `Settings` got `homes :: [Int]` (`ints "screens"`, empty by default). `workspaceKeys` takes the list: a workspace
+  with a screen goes through `goTo` (`getScreen def (P n)` from PhysicalScreens, screens ordered left to right, a
+  screen number beyond the connected ones = the first; then `viewOnScreen` from XMonad.Actions.OnScreen). Unpinned
+  workspaces keep `W.greedyView` / `W.shift`.
+- Tested on a QEMU VM with three xrandr monitors: compiles with xmonad 0.18.1 / contrib 0.18.2; Super+1..9 each land
+  on their own screen, Super+Shift+2 carries the window; with the line removed the keys behave as before.
+
+### Files Modified
+- `etc/skel/.config/xmonad/xmonad.hs`, `CLAUDE.md`, `CHANGELOG.md`
+
 ## 2026.12.19
 
 ### What Changed

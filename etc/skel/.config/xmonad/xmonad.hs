@@ -15,7 +15,8 @@
 
 import XMonad
 import XMonad.Actions.CycleWS
-import XMonad.Actions.PhysicalScreens (onNextNeighbour, onPrevNeighbour)
+import XMonad.Actions.OnScreen (viewOnScreen)
+import XMonad.Actions.PhysicalScreens (PhysicalScreen (..), getScreen, onNextNeighbour, onPrevNeighbour)
 import XMonad.Actions.RotSlaves
 import XMonad.Actions.WithAll (killAll)
 import XMonad.Hooks.EwmhDesktops
@@ -58,11 +59,13 @@ data Settings = Settings
   , smartB      :: Bool
   , term        :: String
   , fileMgr     :: String
+  , homes       :: [Int]
   }
 
 defaults :: Settings
 defaults = Settings { gap = 6, borderW = 3, focusedCol = "#5e81ac", normalCol = "#3b4252"
-                    , followMouse = True, smartB = False, term = "alacritty", fileMgr = "thunar" }
+                    , followMouse = True, smartB = False, term = "alacritty", fileMgr = "thunar"
+                    , homes = [] }
 
 trim :: String -> String
 trim = f . f where f = reverse . dropWhile isSpace
@@ -86,6 +89,9 @@ readSettings path = do
       str k d = case lookup k pairs of
         Just v | not (null v) -> v
         _ -> d
+      ints k = case lookup k pairs of
+        Just v -> fromMaybe [] (mapM readMaybe (words v))
+        _      -> []
   length pairs `seq` return Settings
     { gap        = max 0 (num "gap" (gap defaults))
     , borderW    = num "border_width" (borderW defaults)
@@ -95,6 +101,7 @@ readSettings path = do
     , smartB     = bool "smart_borders" (smartB defaults)
     , term       = str "terminal" (term defaults)
     , fileMgr    = str "file_manager" (fileMgr defaults)
+    , homes      = ints "screens"
     }
 
 -- ── App rules (kiro-rules) ───────────────────────────────────────────────────
@@ -371,15 +378,26 @@ toggleFloat w = windows $ \s ->
 
 -- Super+1..9 switch to a workspace, Super+Shift+1..9 send the window there.
 -- QWERTY digits by default; the AZERTY number row on a Belgian layout.
-workspaceKeys :: Bool -> [((KeyMask, KeySym), X ())]
-workspaceKeys azerty =
-  [ ((m .|. mod4Mask, k), windows (f i))
-  | (i, k) <- zip myWorkspaces keys
-  , (f, m) <- [(W.greedyView, 0), (W.shift, shiftMask)] ]
+-- `screens = 1 1 1 2 2 2 3 3 3` in kiro-settings (Premium's Workspaces per screen) gives a workspace its own screen,
+-- 1 = the leftmost, 0 = any: Super+N then shows it on that screen and focuses it, Super+Shift+N carries the window
+-- there. Without the line, or with 0, the keys work as before.
+workspaceKeys :: Bool -> [Int] -> [((KeyMask, KeySym), X ())]
+workspaceKeys azerty screens =
+  concat [ [ ((mod4Mask, k), goTo n i)
+           , ((shiftMask .|. mod4Mask, k), if n > 0 then windows (W.shift i) >> goTo n i else windows (W.shift i)) ]
+         | (i, k, n) <- zip3 myWorkspaces keys (screens ++ repeat 0) ]
   where
     keys | azerty    = [xK_ampersand, xK_eacute, xK_quotedbl, xK_apostrophe, xK_parenleft,
                         xK_section, xK_egrave, xK_exclam, xK_ccedilla]
          | otherwise = [xK_1 .. xK_9]
+
+goTo :: Int -> WorkspaceId -> X ()
+goTo n ws
+  | n <= 0    = windows (W.greedyView ws)
+  | otherwise = do
+      count <- gets (length . W.screens . windowset)
+      sid   <- getScreen def (P (if n > count then 0 else n - 1))
+      windows (maybe (W.greedyView ws) (`viewOnScreen` ws) sid)
 
 myWorkspaces :: [String]
 myWorkspaces = map show [1 .. 9 :: Int]
@@ -430,4 +448,4 @@ main = do
     `removeKeysP` ["M-p", "M-S-p", "M-S-/", "M-S-w", "M-S-e", "M-m"]
     `additionalKeysP` myKeys s
     `additionalMouseBindings` myMouse
-    `additionalKeys` workspaceKeys azerty
+    `additionalKeys` workspaceKeys azerty (homes s)
