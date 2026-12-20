@@ -324,6 +324,7 @@ myKeys s =
   , ("M-C-l",           spawn "archlinux-betterlockscreen")
   , ("M-S-x",           spawn "kiro-powermenu")
   , ("M-C-s",           spawn "kiro-keybindings")
+  , ("M-C-S-g",         spawn "gaming-tweak-tool")
   , ("M-k",             spawn "kiro-keybindings")
   , ("M-b",             spawn "polybar-msg cmd toggle")
   , ("M-S-<Space>",     spawn "polybar-msg cmd toggle")

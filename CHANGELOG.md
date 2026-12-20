@@ -7,6 +7,7 @@
   screen (1 = the leftmost, 0 = any). Super+N then shows that workspace on its screen and focuses it, Super+Shift+N
   carries the window there. Without the line (the default) the keys work exactly as before. The TWM Tweak Tool's
   Premium app writes the line, like the other kiro-settings keys.
+- **Super+Ctrl+Shift+G opens the Gaming Tweak Tool.** The key runs `gaming-tweak-tool`; when the paid Premium is installed the same command opens Premium. It sits next to Super+Ctrl+S (kiro-keybindings) and is listed in the keybindings cheatsheet.
 
 ### Technical Details
 - `Settings` got `homes :: [Int]` (`ints "screens"`, empty by default). `workspaceKeys` takes the list: a workspace
@@ -15,9 +16,11 @@
   workspaces keep `W.greedyView` / `W.shift`.
 - Tested on a QEMU VM with three xrandr monitors: compiles with xmonad 0.18.1 / contrib 0.18.2; Super+1..9 each land
   on their own screen, Super+Shift+2 carries the window; with the line removed the keys behave as before.
+- Added in the same syntax as the existing `kiro-keybindings` (Super+Ctrl+S) binding, directly after it; no existing Super+Ctrl+Shift+G binding was present. Cheatsheet line: `super + ctrl + shift + g  gaming-tweak-tool (Steam, GameMode, game tweaks)`.
 
 ### Files Modified
 - `etc/skel/.config/xmonad/xmonad.hs`, `CLAUDE.md`, `CHANGELOG.md`
+- `etc/skel/.config/xmonad/keybindings.txt`, `etc/skel/.config/xmonad/xmonad.hs`
 
 ## 2026.12.19
 
